@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esquema em sol</title>
+<style>
+  :root {
+    --bg: #eceff1;
+    --dot: #cfd6da;
+    --card: #ffffff;
+    --ink: #1c2227;
+    --muted: #52606a;
+    --line: #b45309;
+    --sun: #f6b73c;
+    --sun-soft: rgba(246, 183, 60, 0.28);
+    --sun-softer: rgba(246, 183, 60, 0.14);
+    --border: #c9d1d6;
+    --bar: #f8fafb;
+    --empty: #e1e7ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14181b;
+      --dot: #252c31;
+      --card: #1e2428;
+      --ink: #e8edf0;
+      --muted: #a2afb7;
+      --line: #f2b04a;
+      --sun: #f2b04a;
+      --sun-soft: rgba(242, 176, 74, 0.30);
+      --sun-softer: rgba(242, 176, 74, 0.14);
+      --border: #313a40;
+      --bar: #191f22;
+      --empty: #283036;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.45;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    padding: 12px 20px;
+    background: var(--bar);
+    border-bottom: 1px solid var(--border);
+  }
+  header .text { flex: 1 1 320px; min-width: 0; }
+  h1 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; max-width: 70ch; }
+  .zoom { display: flex; align-items: center; gap: 6px; }
+  .zoom button {
+    min-width: 40px; height: 40px; padding: 0 12px;
+    font: inherit; font-weight: 600; color: var(--ink);
+    background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+    cursor: pointer;
+  }
+  .zoom button:hover { border-color: var(--line); }
+  .zoom button:focus-visible, .card a:focus-visible, .viewport:focus-visible {
+    outline: 3px solid var(--line); outline-offset: 2px;
+  }
+  .zoom output { min-width: 3.2em; text-align: center; color: var(--muted); font-size: 0.9rem; }
+
+  .viewport {
+    flex: 1;
+    overflow: auto;
+    cursor: grab;
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+    background-size: 24px 24px;
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+  .viewport.dragging { cursor: grabbing; user-select: none; }
+  .viewport.dragging iframe { pointer-events: none; }
+  .sizer { position: relative; }
+  .board { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .board svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  .ray { stroke: var(--line); stroke-width: 3; stroke-linecap: round; fill: none; }
+  .ray-label {
+    font-size: 14px; font-weight: 600; fill: var(--ink); text-anchor: middle;
+    stroke: var(--bg); stroke-width: 5px; paint-order: stroke;
+  }
+
+  /* Imagem central */
+  .center {
+    position: absolute;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--empty);
+    box-shadow: 0 0 0 10px var(--sun-soft), 0 0 0 26px var(--sun-softer);
+    border: 4px solid var(--sun);
+  }
+  .center img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .center .placeholder {
+    width: 100%; height: 100%; display: grid; place-items: center;
+    padding: 28px; text-align: center; color: var(--ink); font-weight: 600;
+    background: radial-gradient(circle at 50% 45%, var(--sun-soft), var(--empty) 70%);
+  }
+
+  .card {
+    position: absolute;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .frame { aspect-ratio: 16 / 9; background: var(--empty); }
+  .frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+  .frame .empty {
+    height: 100%; display: grid; place-items: center; padding: 16px;
+    text-align: center; color: var(--muted); font-size: 0.9rem;
+  }
+  .card .body { padding: 8px 12px 10px; overflow: auto; }
+  .card h2 { margin: 0 0 2px; font-size: 1rem; line-height: 1.3; }
+  .card p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+  .card a { color: var(--line); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="text">
+    <h1 id="page-title"></h1>
+    <p id="page-intro"></p>
+  </div>
+  <div class="zoom" role="group" aria-label="Zoom">
+    <button type="button" id="zoom-out" aria-label="Reduzir">−</button>
+    <output id="zoom-value" aria-live="polite">100%</output>
+    <button type="button" id="zoom-in" aria-label="Ampliar">+</button>
+    <button type="button" id="zoom-fit">Ajustar</button>
+  </div>
+</header>
+
+<main class="viewport" id="viewport" tabindex="0" aria-label="Esquema em sol. Arraste para deslocar.">
+  <div class="sizer" id="sizer">
+    <div class="board" id="board"></div>
+  </div>
+</main>
+
+<script>
+/* =====================================================================
+   EDITE AQUI
+   ---------------------------------------------------------------------
+   - CENTER_IMAGE: endereço de uma imagem (https://...) ou nome de um
+     ficheiro na mesma pasta (ex.: "imagem.jpg"). Deixe "" para um sol
+     vazio com o texto de CENTER_TEXT.
+   - VIDEOS: pode ter qualquer número de vídeos (3 a 16 funciona bem).
+     Ficam distribuídos à volta da imagem, a começar no topo e a seguir
+     o sentido dos ponteiros do relógio.
+   - url: endereço normal do vídeo PeerTube (ex.: https://tilvids.com/w/abc123)
+     ou o de incorporação. Deixe "" para um espaço vazio.
+   - label (opcional): texto escrito sobre a seta.
+   ===================================================================== */
+
+const TITLE = "Título do esquema";
+const INTRO = "Breve explicação do esquema. Arraste para deslocar e use + e − para ampliar.";
+
+const CENTER_IMAGE = "";
+const CENTER_ALT = "Imagem central do esquema";
+const CENTER_TEXT = "Imagem central";
+
+const VIDEOS = [
+  { title: "Vídeo 1",  text: "Descrição curta.", url: "", label: "" },
+  { title: "Vídeo 2",  text: "Descrição curta.", url: "", label: "" },
+  { title: "Vídeo 3",  text: "Descrição curta.", url: "", label: "" },
+  { title: "Vídeo 4",  text: "Descrição curta.", url: "", label: "" },
+  { title: "Vídeo 5",  text: "Descrição curta.", url: "", label: "" },
+  { title: "Vídeo 6",  text: "Descrição curta.", url: "", label: "" },
+  { title: "Vídeo 7",  text: "Descrição curta.", url: "", label: "" },
+  { title: "Vídeo 8",  text: "Descrição curta.", url: "", label: "" },
+  { title: "Vídeo 9",  text: "Descrição curta.", url: "", label: "" },
+  { title: "Vídeo 10", text: "Descrição curta.", url: "", label: "" }
+];
+
+/* Tamanhos (em pixéis do esquema) */
+const CARD_W = 300, CARD_H = 285;   /* cartões de vídeo */
+const CENTER_D = 260;               /* diâmetro da imagem central */
+const MARGIN = 80;
+
+/* ===================================================================== */
+
+const $ = (id) => document.getElementById(id);
+const board = $("board"), sizer = $("sizer"), viewport = $("viewport");
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+$("page-title").textContent = TITLE;
+$("page-intro").textContent = INTRO;
+document.title = TITLE;
+
+/* Converte um endereço normal do PeerTube em endereço de incorporação */
+function toEmbed(url) {
+  if (!url) return "";
+  if (url.includes("/videos/embed/") || url.includes("/video-playlists/embed/")) return url;
+  const m = url.match(/^(https?:\/\/[^\/]+)\/(?:w|videos\/watch)\/([^\/?#]+)/);
+  return m ? m[1] + "/videos/embed/" + m[2] : url;
+}
+
+/* Geometria: os cartões ficam numa elipse à volta do centro */
+const n = VIDEOS.length;
+const RX = Math.max(560, (n * (CARD_W + 50)) / (2 * Math.PI) * 1.25);
+const RY = Math.max(440, RX * 0.76);
+const BOARD_W = Math.round(2 * (RX + CARD_W / 2 + MARGIN));
+const BOARD_H = Math.round(2 * (RY + CARD_H / 2 + MARGIN));
+const CX = BOARD_W / 2, CY = BOARD_H / 2;
+board.style.width = BOARD_W + "px";
+board.style.height = BOARD_H + "px";
+
+/* Setas (desenhadas primeiro, ficam por baixo dos cartões) */
+const svg = document.createElementNS(SVG_NS, "svg");
+svg.setAttribute("width", BOARD_W);
+svg.setAttribute("height", BOARD_H);
+svg.setAttribute("aria-hidden", "true");
+svg.innerHTML =
+  '<defs><marker id="arrow" markerWidth="14" markerHeight="12" refX="12" refY="6" orient="auto" markerUnits="userSpaceOnUse">' +
+  '<path d="M0,0 L14,6 L0,12 z" style="fill:var(--line)"/></marker></defs>';
+board.appendChild(svg);
+
+/* Imagem central */
+const center = document.createElement("div");
+center.className = "center";
+center.style.width = center.style.height = CENTER_D + "px";
+center.style.left = CX - CENTER_D / 2 + "px";
+center.style.top = CY - CENTER_D / 2 + "px";
+if (CENTER_IMAGE) {
+  const img = document.createElement("img");
+  img.src = CENTER_IMAGE;
+  img.alt = CENTER_ALT;
+  center.appendChild(img);
+} else {
+  const ph = document.createElement("div");
+  ph.className = "placeholder";
+  ph.textContent = CENTER_TEXT;
+  center.appendChild(ph);
+}
+board.appendChild(center);
+
+/* Cartões e setas */
+VIDEOS.forEach((v, i) => {
+  const angle = (-90 + (i * 360) / n) * Math.PI / 180;
+  const px = CX + RX * Math.cos(angle);
+  const py = CY + RY * Math.sin(angle);
+
+  const card = document.createElement("article");
+  card.className = "card";
+  card.style.left = px - CARD_W / 2 + "px";
+  card.style.top = py - CARD_H / 2 + "px";
+  card.style.width = CARD_W + "px";
+  card.style.height = CARD_H + "px";
+
+  const frame = document.createElement("div");
+  frame.className = "frame";
+  const embed = toEmbed(v.url);
+  if (embed) {
+    const f = document.createElement("iframe");
+    f.src = embed;
+    f.title = v.title;
+    f.loading = "lazy";
+    f.allowFullscreen = true;
+    f.setAttribute("sandbox", "allow-same-origin allow-scripts allow-popups");
+    frame.appendChild(f);
+  } else {
+    const e = document.createElement("div");
+    e.className = "empty";
+    e.textContent = "Cole o endereço do vídeo PeerTube em VIDEOS";
+    frame.appendChild(e);
+  }
+
+  const body = document.createElement("div");
+  body.className = "body";
+  const h = document.createElement("h2");
+  h.textContent = v.title;
+  const p = document.createElement("p");
+  p.textContent = v.text || "";
+  body.append(h, p);
+  if (v.url) {
+    const a = document.createElement("a");
+    a.href = v.url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "Abrir no PeerTube";
+    body.appendChild(a);
+  }
+  card.append(frame, body);
+  board.appendChild(card);
+
+  /* Seta: do bordo da imagem central até ao bordo do cartão */
+  const dx = px - CX, dy = py - CY;
+  const len = Math.hypot(dx, dy);
+  const ux = dx / len, uy = dy / len;
+  const startDist = CENTER_D / 2 + 34;
+  const tx = Math.abs(ux) > 1e-6 ? (CARD_W / 2) / Math.abs(ux) : Infinity;
+  const ty = Math.abs(uy) > 1e-6 ? (CARD_H / 2) / Math.abs(uy) : Infinity;
+  const endDist = len - Math.min(tx, ty) - 8;
+  const sx = CX + ux * startDist, sy = CY + uy * startDist;
+  const ex = CX + ux * endDist, ey = CY + uy * endDist;
+
+  const line = document.createElementNS(SVG_NS, "line");
+  line.setAttribute("class", "ray");
+  line.setAttribute("x1", sx); line.setAttribute("y1", sy);
+  line.setAttribute("x2", ex); line.setAttribute("y2", ey);
+  line.setAttribute("marker-end", "url(#arrow)");
+  svg.appendChild(line);
+
+  if (v.label) {
+    const t = document.createElementNS(SVG_NS, "text");
+    t.setAttribute("class", "ray-label");
+    t.setAttribute("x", (sx + ex) / 2);
+    t.setAttribute("y", (sy + ey) / 2 - 8);
+    t.textContent = v.label;
+    svg.appendChild(t);
+  }
+});
+
+/* Zoom */
+let scale = 1;
+function applyScale(s) {
+  scale = Math.min(1.5, Math.max(0.2, s));
+  board.style.transform = "scale(" + scale + ")";
+  sizer.style.width = BOARD_W * scale + "px";
+  sizer.style.height = BOARD_H * scale + "px";
+  $("zoom-value").textContent = Math.round(scale * 100) + "%";
+}
+function fit() {
+  const s = Math.min(1, (viewport.clientWidth - 8) / BOARD_W, (viewport.clientHeight - 8) / BOARD_H);
+  applyScale(s);
+  viewport.scrollTo(0, 0);
+}
+$("zoom-in").addEventListener("click", () => applyScale(scale + 0.1));
+$("zoom-out").addEventListener("click", () => applyScale(scale - 0.1));
+$("zoom-fit").addEventListener("click", fit);
+
+/* Deslocar arrastando o fundo */
+let drag = null;
+viewport.addEventListener("pointerdown", (e) => {
+  if (e.target.closest(".card")) return;
+  drag = { x: e.clientX, y: e.clientY, sl: viewport.scrollLeft, st: viewport.scrollTop };
+  viewport.classList.add("dragging");
+  viewport.setPointerCapture(e.pointerId);
+});
+viewport.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  viewport.scrollLeft = drag.sl - (e.clientX - drag.x);
+  viewport.scrollTop = drag.st - (e.clientY - drag.y);
+});
+function endDrag() { drag = null; viewport.classList.remove("dragging"); }
+viewport.addEventListener("pointerup", endDrag);
+viewport.addEventListener("pointercancel", endDrag);
+
+/* Começa com o sol inteiro visível e centrado */
+fit();
+</script>
+</body>
+</html>
