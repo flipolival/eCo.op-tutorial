@@ -47,25 +47,29 @@
   }
 
   header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px 24px;
-    padding: 12px 20px;
-    background: var(--bar);
-    border-bottom: 1px solid var(--border);
-  }
-  header .text { flex: 1 1 320px; min-width: 0; }
-  h1 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
-  header p { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; max-width: 70ch; }
-  .zoom { display: flex; align-items: center; gap: 6px; }
-  .zoom button {
-    min-width: 40px; height: 40px; padding: 0 12px;
-    font: inherit; font-weight: 600; color: var(--ink);
-    background: var(--card); border: 1px solid var(--border); border-radius: 6px;
-    cursor: pointer;
-  }
-  .zoom button:hover { border-color: var(--line); }
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 6px 14px;
+  background: var(--bar);
+  border-bottom: 1px solid var(--border);
+}
+header .text { flex: 1 1 320px; min-width: 0; }
+h1 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+header p { margin: 1px 0 0; color: var(--muted); font-size: 0.78rem; max-width: 70ch; }
+.zoom { display: flex; align-items: center; gap: 4px; }
+.zoom button {
+  min-width: 28px; height: 28px; padding: 0 8px;
+  font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--ink);
+  background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+  cursor: pointer;
+}
+.zoom button:hover { border-color: var(--line); }
+.zoom button:focus-visible, .card a:focus-visible, .viewport:focus-visible {
+  outline: 3px solid var(--line); outline-offset: 2px;
+}
+.zoom output { min-width: 2.8em; text-align: center; color: var(--muted); font-size: 0.75rem; }
   .zoom button:focus-visible, .card a:focus-visible, .viewport:focus-visible {
     outline: 3px solid var(--line); outline-offset: 2px;
   }
