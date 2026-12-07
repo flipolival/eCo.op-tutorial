@@ -71,18 +71,17 @@
   }
   .zoom output { min-width: 3.2em; text-align: center; color: var(--muted); font-size: 0.9rem; }
 
-  .viewport {
-    flex: 1;
-    overflow: auto;
-    cursor: grab;
-    background-color: var(--bg);
-    background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
-    background-size: 24px 24px;
-    touch-action: pan-x pan-y pinch-zoom;
-  }
-  .viewport.dragging { cursor: grabbing; user-select: none; }
-  .viewport.dragging iframe, .viewport.dragging video { pointer-events: none; }
-  .sizer { position: relative; }
+ .viewport {
+  flex: 1;
+  overflow: auto;
+  cursor: grab;
+  display: flex;              /* ← add this */
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+  touch-action: pan-x pan-y pinch-zoom;
+}
+  .sizer { position: relative; margin: auto; }   /* ← add margin: auto */
   .board { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
   .board svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
   .ray { stroke: var(--line); stroke-width: 3; stroke-linecap: round; fill: none; }
@@ -179,9 +178,9 @@
 const TITLE = "Título do esquema";
 const INTRO = "Breve explicação do esquema. Arraste para deslocar e use + e − para ampliar.";
 
-const CENTER_IMAGE = "logo.png";
-const CENTER_ALT = "Logótipo eCo.op";
-const CENTER_TEXT = "Imagem central";   /* fica sem efeito quando há imagem */
+const CENTER_IMAGE = "";
+const CENTER_ALT = "Imagem central do esquema";
+const CENTER_TEXT = "Imagem central";
 
 const VIDEOS = [
   { title: "Início",      text: "Descrição curta.", url: "videos/0.inicio.mp4",      label: "" },
