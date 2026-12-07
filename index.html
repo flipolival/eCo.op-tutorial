@@ -99,12 +99,15 @@
     box-shadow: 0 0 0 10px var(--sun-soft), 0 0 0 26px var(--sun-softer);
     border: 4px solid var(--sun);
   }
-  .center img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .center .placeholder {
-    width: 100%; height: 100%; display: grid; place-items: center;
-    padding: 28px; text-align: center; color: var(--ink); font-weight: 600;
-    background: radial-gradient(circle at 50% 45%, var(--sun-soft), var(--empty) 70%);
-  }
+  .center img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;      /* ajusta a imagem inteira dentro do círculo, sem cortar */
+  padding: 18px;            /* respiro entre o logótipo e o aro */
+  box-sizing: border-box;
+  background: #ffffff;      /* fundo branco para o logótipo destacar */
+}
 
   .card {
     position: absolute;
